@@ -31,6 +31,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/play/{session}', [GameController::class, 'play']);
     Route::post('/play/{session}', [GameController::class, 'answer']);
     Route::post('/play/{session}/stop', [GameController::class, 'stop']);
+    Route::post('/play/{session}/timeout', [GameController::class, 'timeout']);
     Route::get('/result/{session}', [GameController::class, 'result']);
     Route::get('/rankings', [GameController::class, 'rankings']);
 });

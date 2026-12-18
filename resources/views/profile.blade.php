@@ -1,0 +1,5 @@
+@extends('layout')
+@section('title','Hồ sơ')
+@section('content')
+<div class="public-page"><header class="public-heading"><span class="eyebrow">TÀI KHOẢN CỦA BẠN</span><h1>Hồ sơ người chơi</h1><p>Quản lý thông tin tài khoản và theo dõi hành trình của bạn.</p></header><div class="profile-forms"><form class="panel auth-form" method="post" action="/profile">@csrf<h2>Thông tin cá nhân</h2><p>Cập nhật tên hiển thị và email đăng nhập.</p><label class="field"><span>Tên hiển thị</span><input name="name" value="{{old('name',auth()->user()->name)}}" required maxlength="100"></label><label class="field"><span>Email</span><input name="email" type="email" value="{{old('email',auth()->user()->email)}}" required></label><button class="btn" type="submit">Lưu thay đổi</button></form><section class="panel auth-form"><h2>Thành tích</h2><p>Thông tin các phiên chơi của bạn.</p><p>Số lượt chơi: <strong>{{auth()->user()->sessions()->count()}}</strong></p><p>Kỷ lục tiền thưởng: <strong class="history-money">{{number_format((int)auth()->user()->sessions()->max('prize_amount'))}} đ</strong></p><a class="btn outline" href="/history">Xem lịch sử chơi</a></section></div></div>
+@endsection

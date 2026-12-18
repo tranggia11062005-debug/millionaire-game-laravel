@@ -1,0 +1,5 @@
+@extends('layout')
+@section('title','Chi tiết phiên #'.$session->id)
+@section('content')
+<div class="admin-layout">@include('admin.sidebar',['active'=>'history'])<section class="admin-content"><header class="public-heading"><a href="/admin/history">← Lịch sử phiên chơi</a><h1>Phiên #{{$session->id}}</h1><p>{{$session->user?->username ?: $session->user?->name}} · {{['IN_PROGRESS'=>'Đang chơi','WON'=>'Chiến thắng','LOST'=>'Thua','STOPPED'=>'Đã dừng'][$session->status]??$session->status}} · {{number_format($session->prize_amount)}} đ</p></header><div class="panel report-table"><table><thead><tr><th>Câu</th><th>Nội dung</th><th>Đáp án đã chọn</th><th>Đáp án đúng</th><th>Giải thích</th></tr></thead><tbody>@foreach($session->questions->sortBy('level') as $question)@php($choices=collect($question->answers_snapshot))<tr><td>{{$question->level}}</td><td>{{$question->content_snapshot}}</td><td>{{$choices->firstWhere('id',$question->selected_answer_id)['text']??'—'}}</td><td>{{$choices->firstWhere('id',$question->correct_answer_id)['text']??'—'}}</td><td>{{$question->explanation_snapshot}}</td></tr>@endforeach</tbody></table></div></section></div>
+@endsection

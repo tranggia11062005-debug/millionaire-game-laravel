@@ -1,0 +1,1 @@
+@extends('layout') @section('content')<h1>Bảng xếp hạng</h1><table width="100%"><thead><tr><th>Hạng</th><th>Người chơi</th><th>Điểm</th></tr></thead><tbody>@foreach($rows as $i=>$row)<tr><td>{{$i+1}}</td><td>{{$row->user->name}}</td><td>{{number_format($row->prize_amount)}}</td></tr>@endforeach</tbody></table>@endsection

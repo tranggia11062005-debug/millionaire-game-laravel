@@ -1,0 +1,4 @@
+<?php
+use Illuminate\Support\Facades\Route;use App\Http\Controllers\GameController;use App\Http\Controllers\ApiAuthController;
+Route::post('/auth/register',[ApiAuthController::class,'register']);Route::post('/auth/login',[ApiAuthController::class,'login']);Route::get('/questions',[GameController::class,'apiQuestions']);
+Route::middleware('auth:sanctum')->group(function(){Route::get('/auth/me',[ApiAuthController::class,'me']);Route::post('/auth/logout',[ApiAuthController::class,'logout']);Route::post('/game-sessions',[GameController::class,'apiStart']);Route::get('/game-sessions/{session}',[GameController::class,'apiCurrent']);Route::post('/game-sessions/{session}/submit-answer',[GameController::class,'apiAnswer']);Route::post('/game-sessions/{session}/lifelines',[GameController::class,'useLifeline']);Route::post('/game-sessions/{session}/stop',[GameController::class,'apiStop']);Route::get('/game-sessions/{session}/result',[GameController::class,'apiResult']);});

@@ -1,0 +1,3 @@
+@extends('layout')
+@section('title','Chi tiết phiên chơi')
+@section('content')<div class="public-page"><header class="public-heading"><span class="eyebrow">LỊCH SỬ CHƠI</span><h1>Chi tiết phiên #{{$session->id}}</h1><p>{{$session->status}} · Tiền thưởng {{number_format($session->prize_amount)}} đ</p></header><section class="panel public-card history-table"><table><thead><tr><th>Câu</th><th>Nội dung</th><th>Đáp án đã chọn</th></tr></thead><tbody>@foreach($session->questions()->orderBy('level')->get() as $q)<tr><td>{{$q->level}}</td><td>{{$q->content_snapshot}}</td><td>Đáp án được lưu trong phiên</td></tr>@endforeach</tbody></table></section><a class="btn outline" href="/history">Quay lại lịch sử</a></div>@endsection

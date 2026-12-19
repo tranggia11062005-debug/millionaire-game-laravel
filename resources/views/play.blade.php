@@ -1,7 +1,6 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="{{csrf_token()}}"><title>Câu hỏi {{$session->current_level}} · Ai là triệu phú</title><link rel="stylesheet" href="/assets/app.css?v=5"></head><body>
 @php($timerSeconds=(int)($session->question_seconds?:30))
-@php($timerStarted=$session->question_started_at?:now())
-@php($timerDeadline=$timerStarted->copy()->addSeconds($timerSeconds)->getTimestamp()*1000)
+@php($timerDeadline=$timerStartedAt->copy()->addSeconds($timerSeconds)->getTimestamp()*1000)
 <div class="game-shell"><header class="game-header"><button class="btn outline" id="stop-button" type="button" onclick="document.getElementById('stop-game').showModal()">Dừng cuộc chơi</button><a class="brand" href="/"><img class="seal" src="/assets/logo-header.png" width="58" height="58" alt=""><span>AI LÀ TRIỆU PHÚ</span></a><span>Phiên #{{$session->id}}</span></header>
 <main class="game-grid"><section class="question-area">
 @php($usedLifelines=$session->used_lifelines??[])

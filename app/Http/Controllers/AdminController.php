@@ -61,7 +61,7 @@ class AdminController extends Controller
                 ->orWhere('email', 'like', "%{$search}%")))
             ->when(in_array($role, ['ADMIN', 'PLAYER'], true), fn ($query) => $query->where('role', $role))
             ->when(in_array($status, ['true', 'false'], true), fn ($query) => $query->where('active', $status === 'true'))
-            ->orderByDesc('created_at')->paginate(15)->withQueryString();
+            ->orderByDesc('created_at')->paginate(10)->withQueryString();
         $editUser = $request->filled('edit') ? User::findOrFail($request->integer('edit')) : null;
         return view('admin.users', compact('users', 'search', 'role', 'status', 'editUser'));
     }
@@ -111,7 +111,7 @@ class AdminController extends Controller
             ->when($search, fn ($query) => $query->where('content', 'like', "%{$search}%"))
             ->when($difficulty, fn ($query) => $query->where('difficulty_id', $difficulty))
             ->when($category, fn ($query) => $query->where('category', 'like', "%{$category}%"))
-            ->latest()->paginate(15)->withQueryString();
+            ->latest()->paginate(10)->withQueryString();
         $difficulties = DB::table('difficulties')->orderBy('id')->get();
         return view('admin.questions.index', compact('questions', 'difficulties', 'search', 'difficulty', 'category', 'editingQuestion'));
     }

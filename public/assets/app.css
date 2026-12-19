@@ -1381,6 +1381,11 @@ textarea {
   width: 100%;
   accent-color: var(--gold);
 }
+[data-live-results][aria-busy="true"] {
+  opacity: .58;
+  pointer-events: none;
+  transition: opacity .15s ease;
+}
 
 /* Blade adaptations */
 .notice{padding:13px 16px;border:1px solid #8e454b;background:#391c2ae8;color:#ffd9dc;border-radius:7px;margin:14px 0;font-size:13px}.notice.success{border-color:#3e805c;background:#123728;color:#c8f7d9}.text-center{text-align:center}.answer{position:relative;cursor:pointer}.answer input[type=radio]{position:absolute;opacity:0;pointer-events:none}.answer:has(input:checked){background:#0c4b91;border:2px solid #5baeff}.question-area .actions{margin-top:22px}.hero-award img{object-fit:contain}

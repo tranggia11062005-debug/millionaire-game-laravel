@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#020d20"><title>@yield('title', 'Ai là triệu phú')</title>
-  <link rel="icon" href="/assets/favicon.png"><link rel="stylesheet" href="/assets/app.css?v=4">
+  <link rel="icon" href="/assets/favicon.png"><link rel="stylesheet" href="/assets/app.css?v=8">
 </head>
 <body>
 <div class="site">
@@ -31,5 +31,6 @@
 </main>
 <footer class="footer"><b>AI LÀ TRIỆU PHÚ</b><span>Trải nghiệm kiến thức mỗi ngày</span><nav aria-label="Liên kết cuối trang"><a href="/guide">Luật chơi và trợ giúp</a><a href="/guide#knowledge">Góc kiến thức</a></nav></footer>
 </div>
+<script src="/assets/admin-filters.js?v=2" defer></script>
 </body>
 </html>

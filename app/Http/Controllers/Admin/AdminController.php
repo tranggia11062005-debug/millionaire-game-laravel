@@ -1,6 +1,7 @@
 <?php
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Controller;
 use App\Models\Answer;
 use App\Models\GameSession;
 use App\Models\Prize;
@@ -61,7 +62,7 @@ class AdminController extends Controller
                 ->orWhere('email', 'like', "%{$search}%")))
             ->when(in_array($role, ['ADMIN', 'PLAYER'], true), fn ($query) => $query->where('role', $role))
             ->when(in_array($status, ['true', 'false'], true), fn ($query) => $query->where('active', $status === 'true'))
-            ->orderByDesc('created_at')->paginate(15)->withQueryString();
+            ->orderByDesc('created_at')->paginate(10)->withQueryString();
         $editUser = $request->filled('edit') ? User::findOrFail($request->integer('edit')) : null;
         return view('admin.users', compact('users', 'search', 'role', 'status', 'editUser'));
     }
@@ -111,7 +112,7 @@ class AdminController extends Controller
             ->when($search, fn ($query) => $query->where('content', 'like', "%{$search}%"))
             ->when($difficulty, fn ($query) => $query->where('difficulty_id', $difficulty))
             ->when($category, fn ($query) => $query->where('category', 'like', "%{$category}%"))
-            ->latest()->paginate(15)->withQueryString();
+            ->latest()->paginate(10)->withQueryString();
         $difficulties = DB::table('difficulties')->orderBy('id')->get();
         return view('admin.questions.index', compact('questions', 'difficulties', 'search', 'difficulty', 'category', 'editingQuestion'));
     }
@@ -260,7 +261,7 @@ class AdminController extends Controller
             ->when($from, fn ($query) => $query->whereDate('started_at', '>=', $from))
             ->when($to, fn ($query) => $query->whereDate('started_at', '<=', $to))
             ->when(Schema::hasColumn('session_questions', 'selected_answer_id'), fn ($query) => $query->withCount(['questions as correct_count' => fn ($q) => $q->whereColumn('selected_answer_id', 'correct_answer_id')]))
-            ->latest('started_at')->paginate(20)->withQueryString();
+            ->latest('started_at')->paginate(10)->withQueryString();
         return view('admin.history', compact('sessions', 'search', 'status', 'from', 'to'));
     }
 

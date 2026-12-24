@@ -1176,6 +1176,25 @@ textarea {
   margin-top: 24px;
 }
 
+.ranking-periods .btn,
+.ranking-periods .btn.outline {
+  color: #07182f;
+  background: #fff;
+  border-color: #fff;
+}
+
+.ranking-periods .btn:hover {
+  color: #07182f;
+  background: #e8f1ff;
+  border-color: #e8f1ff;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 1;
+  cursor: pointer;
+}
+
 .user-filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
@@ -1380,6 +1399,11 @@ textarea {
 .report-metric progress {
   width: 100%;
   accent-color: var(--gold);
+}
+[data-live-results][aria-busy="true"] {
+  opacity: .58;
+  pointer-events: none;
+  transition: opacity .15s ease;
 }
 
 /* Blade adaptations */

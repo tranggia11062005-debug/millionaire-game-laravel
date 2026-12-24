@@ -1,7 +1,6 @@
 <?php
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AdminController;
-use App\Http\Controllers\ApiAuthController;
+use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\GameController;
 use App\Models\GameSession;
 
@@ -18,7 +17,7 @@ Route::post('/logout', function () {
 })->middleware('auth');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/lobby', fn () => view('lobby'));
+    Route::get('/lobby', [GameController::class, 'lobby']);
     Route::get('/profile', fn () => view('profile'));
     Route::post('/profile', function () {
         request()->validate(['name' => 'required|string|max:100', 'email' => 'required|email|unique:users,email,'.auth()->id()]);
@@ -30,6 +29,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/game-sessions/{session}/lifelines', [GameController::class, 'useLifeline']);
     Route::get('/play/{session}', [GameController::class, 'play']);
     Route::post('/play/{session}', [GameController::class, 'answer']);
+    Route::post('/play/{session}/next', [GameController::class, 'nextQuestion']);
     Route::post('/play/{session}/stop', [GameController::class, 'stop']);
     Route::post('/play/{session}/timeout', [GameController::class, 'timeout']);
     Route::get('/result/{session}', [GameController::class, 'result']);

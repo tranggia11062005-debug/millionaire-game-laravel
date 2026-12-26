@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Answer;
 use App\Models\GameSession;
+use App\Models\GameSetting;
 use App\Models\Prize;
 use App\Models\Question;
 use App\Models\User;
@@ -192,6 +193,167 @@ class AdminController extends Controller
         $prize->deleted = false;
         $prize->save();
         return back()->with('success', 'Đã cập nhật mức thưởng.');
+    }
+
+    public function reports(Request $request)
+    {
+        $this->requireAdmin();
+        $request->validate([
+            'from' => 'nullable|date_format:Y-m-d',
+            'to' => 'nullable|date_format:Y-m-d|after_or_equal:from',
+        ]);
+        $from = $request->query('from', now()->startOfMonth()->toDateString());
+        $to = $request->query('to', now()->toDateString());
+        $sessions = GameSession::query()
+            ->whereDate('started_at', '>=', $from)
+            ->whereDate('started_at', '<=', $to);
+        $tracksAnswers = Schema::hasColumn('session_questions', 'selected_answer_id');
+        $answerQuery = $tracksAnswers
+            ? DB::table('session_questions')
+                ->join('game_sessions', 'game_sessions.id', '=', 'session_questions.session_id')
+                ->whereNotNull('session_questions.selected_answer_id')
+                ->whereDate('game_sessions.started_at', '>=', $from)
+                ->whereDate('game_sessions.started_at', '<=', $to)
+            : null;
+
+        $stats = [
+            'players' => User::where('role', 'PLAYER')->count(),
+            'sessions' => (clone $sessions)->count(),
+            'questions' => Question::where('active', true)->count(),
+            'highestPrize' => (int) (clone $sessions)->max('prize_amount'),
+            'correctAnswers' => $answerQuery ? (clone $answerQuery)
+                ->whereColumn('session_questions.selected_answer_id', 'session_questions.correct_answer_id')->count() : 0,
+            'totalAnswers' => $answerQuery ? (clone $answerQuery)->count() : 0,
+            'statuses' => (clone $sessions)->select('status', DB::raw('count(*) as aggregate'))
+                ->groupBy('status')->pluck('aggregate', 'status'),
+        ];
+        $stats['incorrectAnswers'] = $stats['totalAnswers'] - $stats['correctAnswers'];
+        $stats['correctRate'] = $stats['totalAnswers']
+            ? (int) round($stats['correctAnswers'] * 100 / $stats['totalAnswers']) : 0;
+        $stats['incorrectRate'] = $stats['totalAnswers'] ? 100 - $stats['correctRate'] : 0;
+        $stats['winner'] = (clone $sessions)->with('user')->orderByDesc('prize_amount')->first()?->user?->name;
+        $outcomes = [
+            'WON' => 'Chiến thắng',
+            'STOPPED' => 'Dừng cuộc chơi',
+            'LOST' => 'Trả lời sai / Hết giờ',
+        ];
+        $outcomeRates = collect($outcomes)->mapWithKeys(fn ($label, $status) => [
+            $status => [
+                'label' => $label,
+                'count' => (int) ($stats['statuses'][$status] ?? 0),
+                'rate' => $stats['sessions'] ? (int) round(($stats['statuses'][$status] ?? 0) * 100 / $stats['sessions']) : 0,
+            ],
+        ]);
+        $categories = $this->reportCategoryStats($from, $to, $tracksAnswers);
+
+        return view('admin.reports', compact('from', 'to', 'stats', 'outcomeRates', 'categories', 'tracksAnswers'));
+    }
+
+    public function exportReports(Request $request)
+    {
+        $this->requireAdmin();
+        $request->validate([
+            'from' => 'nullable|date_format:Y-m-d',
+            'to' => 'nullable|date_format:Y-m-d|after_or_equal:from',
+        ]);
+        $from = $request->query('from', now()->startOfMonth()->toDateString());
+        $to = $request->query('to', now()->toDateString());
+        $categories = $this->reportCategoryStats(
+            $from,
+            $to,
+            Schema::hasColumn('session_questions', 'selected_answer_id')
+        );
+        $sessions = GameSession::query()
+            ->whereDate('started_at', '>=', $from)
+            ->whereDate('started_at', '<=', $to);
+        $totalAnswers = (int) $categories->sum('question_count');
+        $correctAnswers = (int) $categories->sum('correct_count');
+        $summary = [
+            'Người chơi' => User::where('role', 'PLAYER')->count(),
+            'Lượt chơi' => (clone $sessions)->count(),
+            'Câu hỏi đang hoạt động' => Question::where('active', true)->count(),
+            'Tiền thưởng cao nhất' => number_format((int) (clone $sessions)->max('prize_amount')).' đ',
+            'Tỷ lệ trả lời đúng' => ($totalAnswers ? (int) round($correctAnswers * 100 / $totalAnswers) : 0).'%',
+        ];
+
+        return response()->streamDownload(function () use ($categories, $from, $to, $summary) {
+            $output = fopen('php://output', 'w');
+            fwrite($output, "\xEF\xBB\xBF");
+            fputcsv($output, ['Báo cáo thống kê', $from, $to]);
+            foreach ($summary as $label => $value) {
+                fputcsv($output, [$label, $value]);
+            }
+            fputcsv($output, []);
+            fputcsv($output, ['Danh mục', 'Phạm vi câu hỏi', 'Số lượng', 'Tỷ lệ đúng', 'Đánh giá']);
+            foreach ($categories as $index => $category) {
+                fputcsv($output, [
+                    str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT),
+                    $category->category ?: 'Chưa phân loại',
+                    $category->question_count,
+                    $category->correct_rate.'%',
+                    $category->evaluation,
+                ]);
+            }
+            fclose($output);
+        }, 'bao-cao-thong-ke-'.$from.'-'.$to.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function reportCategoryStats(string $from, string $to, bool $tracksAnswers)
+    {
+        $questionCount = $tracksAnswers
+            ? 'sum(case when game_sessions.id is not null and session_questions.selected_answer_id is not null then 1 else 0 end)'
+            : '0';
+        $correctCount = $tracksAnswers
+            ? 'sum(case when game_sessions.id is not null and session_questions.selected_answer_id = session_questions.correct_answer_id then 1 else 0 end)'
+            : '0';
+
+        return DB::table('questions')
+            ->leftJoin('session_questions', 'session_questions.question_id', '=', 'questions.id')
+            ->leftJoin('game_sessions', function ($join) use ($from, $to) {
+                $join->on('game_sessions.id', '=', 'session_questions.session_id')
+                    ->whereDate('game_sessions.started_at', '>=', $from)
+                    ->whereDate('game_sessions.started_at', '<=', $to);
+            })
+            ->where('questions.active', true)
+            ->select(
+                'questions.category',
+                DB::raw($questionCount.' as question_count'),
+                DB::raw($correctCount.' as correct_count')
+            )
+            ->groupBy('questions.category')
+            ->orderBy('questions.category')
+            ->get()
+            ->map(function ($row) {
+                $row->correct_rate = $row->question_count
+                    ? (int) round($row->correct_count * 100 / $row->question_count) : 0;
+                $row->evaluation = !$row->question_count ? 'Chưa có dữ liệu'
+                    : ($row->correct_rate >= 70 ? 'Ổn định'
+                        : ($row->correct_rate >= 50 ? 'Cần ôn tập' : 'Cần cải thiện'));
+                return $row;
+            });
+    }
+
+    public function settings()
+    {
+        $this->requireAdmin();
+        $questionSeconds = GameSetting::questionSeconds();
+        $prizes = Prize::where('deleted', false)->orderBy('current_level')->get()->keyBy('current_level');
+        return view('admin.settings', compact('questionSeconds', 'prizes'));
+    }
+
+    public function updateSettings(Request $request)
+    {
+        $this->requireAdmin();
+        $data = $request->validate(['question_seconds' => 'required|integer|min:10|max:180']);
+        GameSetting::query()->updateOrCreate(['id' => 1], $data);
+        return back()->with('success', 'Đã lưu cài đặt trò chơi.');
+    }
+
+    public function resetSettings()
+    {
+        $this->requireAdmin();
+        GameSetting::query()->updateOrCreate(['id' => 1], ['question_seconds' => 30]);
+        return back()->with('success', 'Đã khôi phục cài đặt mặc định.');
     }
 
     public function importForm()

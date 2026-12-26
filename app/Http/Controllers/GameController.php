@@ -1,15 +1,36 @@
 <?php
 namespace App\Http\Controllers;
 use App\Models\{GameSession,Prize,Question,User};
+use App\Models\GameSetting;
 use App\Http\Controllers\Concerns\ManagesGameSessions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 class GameController extends Controller
 {
  use ManagesGameSessions;
  public function home(){return view('home');}
- public function register(Request $r){$data=$r->validate(['name'=>'required|string|max:100','email'=>'required|email|unique:users','password'=>'required|string|min:8|confirmed']);$u=User::create($data);auth()->login($u);return redirect('/lobby');}
- public function login(Request $r){$r->validate(['email'=>'required|email','password'=>'required']);if(auth()->attempt($r->only('email','password')+['active'=>true],$r->boolean('remember'))){$r->session()->regenerate();return redirect()->intended(auth()->user()->role==='ADMIN'?'/admin':'/lobby');}return back()->withErrors(['email'=>'Thông tin đăng nhập không chính xác.']);}
+ public function register(Request $r)
+ {
+  $r->merge(['email'=>strtolower(trim((string)$r->input('email')))]);
+  $data=$r->validate([
+   'name'=>'required|string|max:100',
+   'username'=>'required|string|min:3|max:100|regex:/^[A-Za-z0-9_]+$/|unique:users,username',
+   'email'=>['required','email','max:255','regex:/^[^@\s]+@gmail\.com$/','unique:users,email'],
+   'password'=>['required','string',PasswordRule::min(8)->mixedCase(),'regex:/[^\p{L}\p{M}\p{N}\s]/u','confirmed'],
+  ],[
+   'email.required'=>'Vui lòng nhập email có đuôi @gmail.com.',
+   'email.email'=>'Vui lòng nhập địa chỉ email hợp lệ có đuôi @gmail.com.',
+   'email.regex'=>'Email phải sử dụng đuôi @gmail.com.',
+   'password.min'=>'Mật khẩu phải có ít nhất 8 ký tự.',
+   'password.mixed'=>'Mật khẩu phải có ít nhất một chữ hoa và một chữ thường.',
+   'password.regex'=>'Mật khẩu phải có ít nhất một ký tự đặc biệt.',
+   'password.confirmed'=>'Mật khẩu xác nhận chưa khớp.',
+  ]);
+  User::create(['name'=>$data['name'],'username'=>$data['username'],'email'=>$data['email'],'password'=>$data['password'],'role'=>'PLAYER','active'=>true]);
+  return redirect('/login')->with('success','Đăng ký thành công. Vui lòng đăng nhập.');
+ }
+ public function login(Request $r){$data=$r->validate(['email'=>'required|string','password'=>'required']);$login=trim($data['email']);$user=User::where('email',strtolower($login))->orWhere('username',$login)->first();if($user&&$user->active&&\Illuminate\Support\Facades\Hash::check($data['password'],$user->password)){auth()->login($user,$r->boolean('remember'));$r->session()->regenerate();return redirect()->intended($user->role==='ADMIN'?'/admin':'/lobby');}return back()->withErrors(['email'=>'Thông tin đăng nhập không chính xác.']);}
  public function lobby()
  {
   $user=auth()->user();
@@ -42,7 +63,7 @@ class GameController extends Controller
   $sq=$session->questions()->where('level',$session->current_level)->first();
   $answered=$sq&&Schema::hasColumn('session_questions','selected_answer_id')&&$sq->selected_answer_id!==null;
   $timerStartedAt=$answered?now():$this->timerStart($session);
-  if(!$answered&&Schema::hasColumn('game_sessions','question_started_at')&&!$session->question_started_at){$session->question_started_at=$timerStartedAt;$session->question_seconds=30;$session->save();}
+  if(!$answered&&Schema::hasColumn('game_sessions','question_started_at')&&!$session->question_started_at){$session->question_started_at=$timerStartedAt;$session->question_seconds=GameSetting::questionSeconds();$session->save();}
   $prizes=Prize::where('deleted',false)->orderBy('current_level')->get();
   return view('play',compact('session','sq','prizes','timerStartedAt','answered'));
  }

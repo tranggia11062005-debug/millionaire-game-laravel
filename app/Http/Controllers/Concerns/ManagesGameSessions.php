@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Concerns;
 
-use App\Models\{GameSession, Question, Prize, SessionQuestion, User};
+use App\Models\{GameSession, GameSetting, Question, Prize, SessionQuestion, User};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +34,7 @@ trait ManagesGameSessions
   }
   return DB::transaction(function()use($user,$pools,$prizes){
    $now=now();$data=['user_id'=>$user->id,'status'=>'IN_PROGRESS','current_level'=>1,'prize_amount'=>0,'used_lifelines'=>[],'started_at'=>$now];
-   if(Schema::hasColumn('game_sessions','question_started_at')){$data['question_started_at']=$now;$data['question_seconds']=30;$data['safe_prize_amount']=0;}
+   if(Schema::hasColumn('game_sessions','question_started_at')){$data['question_started_at']=$now;$data['question_seconds']=GameSetting::questionSeconds();$data['safe_prize_amount']=0;}
    $session=GameSession::create($data);$this->rememberTimerStart($session,$now);$level=0;
    foreach(['Dễ','Trung bình','Khó'] as $difficulty)foreach($pools[$difficulty] as $question){
     $level++;$answers=$question->answers->values();

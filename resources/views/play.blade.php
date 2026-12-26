@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="csrf-token" content="{{csrf_token()}}">
   <title>Câu hỏi {{$session->current_level}} · Ai là triệu phú</title>
-  <link rel="stylesheet" href="/assets/app.css?v=8">
+  <link rel="stylesheet" href="/assets/app.css?v=11">
 </head>
 <body>
 @php($timerSeconds=(int)($session->question_seconds?:30))
@@ -65,13 +65,23 @@
         @php($eliminated=$fifty&&$fifty['level']===$session->current_level?($fifty['result']['eliminatedAnswerIds']??[]):[])
         <div class="question-box"><h1>{{$sq->content_snapshot}}</h1></div>
         @if($answered)
-          <div class="answers-grid" role="group" aria-label="Các đáp án">
+          @php($isCorrect=(int)$sq->selected_answer_id==(int)$sq->correct_answer_id)
+          @php($correctAnswer=collect($sq->answers_snapshot)->firstWhere('id',$sq->correct_answer_id))
+          <div class="answers-grid answered" role="group" aria-label="Các đáp án">
             @foreach($sq->answers_snapshot as $i=>$answer)
               <label @class(['answer','selected'=>(int)$sq->selected_answer_id===(int)$answer['id'],'correct'=>(int)$sq->correct_answer_id===(int)$answer['id']])>
-                <input type="radio" checked @disabled(true)><b>{{chr(65+$i)}}.</b>{{$answer['text']}}
+                <input type="radio" @checked((int)$sq->selected_answer_id==(int)$answer['id']) @disabled(true)><b>{{chr(65+$i)}}.</b>{{$answer['text']}}
               </label>
             @endforeach
           </div>
+          @if($isCorrect)
+            <div class="answer-result correct-result" role="status">
+              <strong>Chúc mừng bạn đã trả lời đúng</strong>
+              @if($sq->explanation_snapshot)<p>{{$sq->explanation_snapshot}}</p>@endif
+            </div>
+          @else
+            <div class="answer-result wrong-result" role="status">Đáp án chính xác: {{$correctAnswer['text']??''}}</div>
+          @endif
           <form method="post" action="/play/{{$session->id}}/next" class="actions">@csrf<button class="btn" type="submit">Câu tiếp theo</button></form>
         @else
           <form method="post" action="/play/{{$session->id}}" id="answer-form">
